@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Operação Nexus 2026 | Escape Room Cultura & Tecnologia</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #070b14;
+      color: #f1f5f9;
+      background-image:
+        radial-gradient(circle at 12% 20%, rgba(234, 179, 8, 0.08), transparent 35%),
+        radial-gradient(circle at 88% 25%, rgba(139, 92, 246, 0.09), transparent 35%),
+        radial-gradient(circle at 50% 85%, rgba(6, 182, 212, 0.08), transparent 40%);
+    }
+    .grid-bg {
+      background-size: 32px 32px;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    }
+    .chaos-shake {
+      animation: shake 0.55s cubic-bezier(.36,.07,.19,.97) both;
+    }
+    @keyframes shake {
+      10%, 90% { transform: translate3d(-2px, 0, 0); }
+      20%, 80% { transform: translate3d(4px, 0, 0); }
+      30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+      40%, 60% { transform: translate3d(6px, 0, 0); }
+    }
+    .piano-key:active {
+      transform: translateY(3px);
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body class="min-h-screen grid-bg flex flex-col antialiased selection:bg-cyan-500 selection:text-slate-950">
+
+  <!-- ===================================================================== -->
+  <!-- CREDENCIAIS DO ADMINISTRADOR (ALTERE A SENHA AQUI SE DESEJAR)         -->
+  <!-- ===================================================================== -->
+  <script>
+    const ADMIN_CREDENTIALS = {
+      email: "guilherme.piva@edu.sc.senai.br",
+      password: "senai2026" // <-- Altere aqui caso queira trocar a senha de acesso
+    };
+
+    const CHAOS_CODES = ["ALERTA-PANE", "ALERTA-CAOS", "ALERTA-AUDIT"];
+  </script>
+
+  <!-- Toast de Notificação Rápida (Cópia / Feedback) -->
+  <div id="toast-notification" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl bg-slate-900 border border-cyan-500/60 text-cyan-300 text-xs font-mono font-bold shadow-2xl">
+    Copiado para a área de transferência!
+  </div>
+
+  <!-- Modal de Registro de Ocorrência / Imprevisto (Alunos) -->
+  <div id="chaos-input-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-amber-500/50 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 text-xs font-mono font-bold uppercase">Protocolo de Auditoria</span>
+        <button onclick="closeChaosInputModal()" class="text-slate-400 hover:text-white text-sm font-bold">✕</button>
+      </div>
+      <h3 class="text-lg font-extrabold text-white mb-2">⚠️ Registrar Ocorrência / Imprevisto</h3>
+      <p class="text-xs text-slate-300 leading-relaxed mb-4">
+        Caso o professor tenha anunciado um código de imprevisto no Google Meet, insira o código abaixo para registrar a ocorrência na estação da equipe:
+      </p>
+      <input id="chaos-code-input" type="text" placeholder="Ex: ALERTA-CAOS" class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 font-mono text-sm text-amber-300 uppercase placeholder-slate-600 focus:outline-none focus:border-amber-500 mb-3" />
+      <p id="chaos-input-error" class="hidden text-xs text-red-400 mb-3">Código de ocorrência inválido.</p>
+      <div class="flex gap-2">
+        <button onclick="closeChaosInputModal()" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition">
+          Cancelar
+        </button>
+        <button onclick="submitStudentChaosCode()" class="flex-1 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition">
+          Confirmar Ocorrência
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overlay Dramático de Alerta de Imprevisto Disparado -->
+  <div id="chaos-alert-overlay" class="hidden fixed inset-0 z-50 bg-red-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-slate-900 border-2 border-red-500 rounded-3xl max-w-lg w-full p-6 sm:p-8 text-center shadow-2xl">
+      <div class="w-16 h-16 rounded-2xl bg-red-500/20 border border-red-500 flex items-center justify-center mx-auto mb-4 text-3xl">
+        🚨
+      </div>
+      <span class="inline-block px-3 py-1 rounded-full bg-red-500/20 text-red-300 text-xs font-mono font-bold uppercase tracking-wider mb-2">
+        Intervenção da Supervisão
+      </span>
+      <h2 class="text-2xl font-extrabold text-white mb-2">IMPREVISTO DETECTADO NA ESTAÇÃO!</h2>
+      <p id="chaos-alert-description" class="text-sm text-slate-300 leading-relaxed mb-6">
+        Uma instabilidade embaralhou a disposição dos dados desta sala e reiniciou os campos pendentes. Reorganizem a equipe no Google Meet e refaçam a etapa!
+      </p>
+      <button onclick="dismissChaosAlert()" class="w-full py-3.5 px-5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-sm transition shadow-lg">
+        Entendido, reorganizar equipe!
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- BARRA SUPERIOR EXCLUSIVA DO PROFESSOR (ADMINISTRADOR)                 -->
+  <!-- ===================================================================== -->
+  <div id="admin-master-bar" class="hidden sticky top-0 z-40 bg-slate-950/95 backdrop-blur-md border-b border-cyan-900/60 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- Alternador de Visão -->
+      <div class="flex items-center gap-2">
+        <span class="px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-[11px] font-mono font-bold uppercase">
+          Admin • Prof. Guilherme
+        </span>
+        <div class="flex bg-slate-900 p-1 rounded-xl border border-slate-800">
+          <button id="btn-tab-admin" onclick="setAdminMode('admin')" class="px-3 py-1 rounded-lg text-xs font-bold transition bg-cyan-600 text-slate-950">
+            🛡️ Painel do Professor (Gabarito & Chaves)
+          </button>
+          <button id="btn-tab-student" onclick="setAdminMode('student')" class="px-3 py-1 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white">
+            🎓 Visão dos Alunos (Simulador)
+          </button>
+        </div>
+      </div>
+
+      <!-- Salto Rápido entre as 5 Salas + Reset -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-[11px] font-mono text-slate-400 mr-1 hidden md:inline">Ir para:</span>
+        <button onclick="adminJumpToRoom(1)" class="admin-jump-btn px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-mono font-bold text-slate-200" data-room="1">Sala 1</button>
+        <button onclick="adminJumpToRoom(2)" class="admin-jump-btn px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-mono font-bold text-slate-200" data-room="2">Sala 2</button>
+        <button onclick="adminJumpToRoom(3)" class="admin-jump-btn px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-mono font-bold text-slate-200" data-room="3">Sala 3</button>
+        <button onclick="adminJumpToRoom(4)" class="admin-jump-btn px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-mono font-bold text-slate-200" data-room="4">Sala 4</button>
+        <button onclick="adminJumpToRoom(5)" class="admin-jump-btn px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-mono font-bold text-slate-200" data-room="5">Sala 5</button>
+        <button onclick="resetFullProgress()" class="ml-1 px-2.5 py-1 rounded-lg bg-red-950/70 hover:bg-red-900/70 border border-red-800/70 text-xs font-semibold text-red-300 transition" title="Reiniciar todo o progresso local">
+          ↺ Resetar
+        </button>
+        <button onclick="logoutSession()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition">
+          Sair
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TELA 1: ACESSO DUPLO (ALUNOS / PROFESSOR)                             -->
+  <!-- ===================================================================== -->
+  <main id="auth-screen" class="flex-1 flex items-center justify-center p-4">
+    <div class="max-w-xl w-full bg-slate-900/90 border border-slate-800 rounded-3xl p-6 sm:p-9 shadow-2xl relative overflow-hidden">
+      <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-amber-400 via-violet-500 to-cyan-400"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+        <span class="px-3 py-1 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-mono font-bold text-xs uppercase tracking-wider">
+          Escape Room Colaborativo • 2026
+        </span>
+        <span class="text-xs font-mono text-slate-400">5 Salas Temáticas</span>
+      </div>
+
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mb-2">
+        Operação <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-violet-400 to-cyan-300">Nexus Cultural</span>
+      </h1>
+      <p class="text-slate-300 text-sm leading-relaxed mb-6">
+        Atravessem 4 arquivos temáticos — <strong>Filmes, Música, Literatura e Geografia</strong> — coletando os sinais secretos para destravar o <strong>Mainframe de Tecnologia</strong> na Sala Final.
+      </p>
+
+      <!-- Seletor de Abas de Login -->
+      <div class="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-slate-950 border border-slate-800 mb-6">
+        <button id="login-tab-student" onclick="switchLoginTab('student')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition bg-cyan-600 text-slate-950 shadow">
+          🎓 Acesso Alunos / Equipe
+        </button>
+        <button id="login-tab-admin" onclick="switchLoginTab('admin')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition text-slate-400 hover:text-white">
+          🛡️ Acesso Professor
+        </button>
+      </div>
+
+      <!-- Formulário 1: Alunos / Equipe -->
+      <form id="form-student-login" onsubmit="handleStudentLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-mono uppercase tracking-wider text-slate-300 font-bold mb-2">
+            Nome do Aluno ou Nome da Equipe
+          </label>
+          <input id="student-name-input" type="text" required placeholder="Ex: Equipe Turing ou João Silva" class="w-full px-4 py-3.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
+        </div>
+        <button type="submit" class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-extrabold text-sm sm:text-base transition shadow-lg">
+          Iniciar Missão na Sala 1 →
+        </button>
+        <p class="text-[11px] text-center text-slate-400">
+          Não é necessário senha nem conta Google. Seu progresso fica salvo neste navegador.
+        </p>
+      </form>
+
+      <!-- Formulário 2: Professor (Administrador) -->
+      <form id="form-admin-login" onsubmit="handleAdminLogin(event)" class="hidden space-y-4">
+        <div>
+          <label class="block text-xs font-mono uppercase tracking-wider text-slate-300 font-bold mb-1.5">
+            E-mail Institucional do Professor
+          </label>
+          <input id="admin-email-input" type="email" required placeholder="guilherme.piva@edu.sc.senai.br" class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
+        </div>
+        <div>
+          <label class="block text-xs font-mono uppercase tracking-wider text-slate-300 font-bold mb-1.5">
+            Senha de Administrador
+          </label>
+          <input id="admin-pass-input" type="password" required placeholder="••••••••" class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
+        </div>
+        <div id="admin-login-error" class="hidden p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-xs font-semibold">
+          E-mail ou senha de administrador incorretos.
+        </div>
+        <button type="submit" class="w-full py-3.5 px-5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-sm sm:text-base transition shadow-lg">
+          Acessar Painel do Professor
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- TELA 2: PAINEL DO PROFESSOR (GABARITO, CHAVES & MODO IMPREVISTO)      -->
+  <!-- ===================================================================== -->
+  <section id="admin-panel-view" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
+    <!-- Cabeçalho do Painel -->
+    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <span class="text-xs font-mono uppercase tracking-wider text-cyan-400 font-bold">Central de Controle Docente</span>
+        <h2 class="text-2xl font-extrabold text-white mt-1">Gabarito Oficial & Chaves de Liberação</h2>
+        <p class="text-xs sm:text-sm text-slate-300 mt-1">
+          Quando uma equipe apresentar a <strong>Resposta Oficial</strong> correta no Google Meet, copie a <strong>Chave de Liberação</strong> correspondente e envie no chat para destravar a próxima sala.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2 shrink-0">
+        <button onclick="setAdminMode('student')" class="px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm transition shadow">
+          🎓 Abrir Simulador dos Alunos
+        </button>
+      </div>
+    </div>
+
+    <!-- Seção Modo Imprevisto / Caos -->
+    <div class="bg-gradient-to-r from-amber-950/50 via-slate-900 to-red-950/40 border border-amber-500/40 rounded-2xl p-6 shadow-xl">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="max-w-2xl">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-xs font-mono font-bold uppercase">Sabotagem Pedagógica</span>
+            <span class="text-xs font-mono text-slate-400">Não altera a resposta final</span>
+          </div>
+          <h3 class="text-lg font-extrabold text-white">⚠️ Modo Imprevisto / Caos</h3>
+          <p class="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">
+            Se a turma estiver quieta demais no Meet, envie um dos códigos abaixo no chat e peça para clicarem em <strong>"Registrar Ocorrência / Imprevisto"</strong> na tela deles. O sistema embaralhará os cards e limpará os campos não concluídos da sala atual.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="copyText('ALERTA-PANE')" class="px-3.5 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-amber-500/50 text-amber-300 font-mono text-xs font-bold flex items-center gap-2 transition">
+            📋 ALERTA-PANE
+          </button>
+          <button onclick="copyText('ALERTA-CAOS')" class="px-3.5 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-amber-500/50 text-amber-300 font-mono text-xs font-bold flex items-center gap-2 transition">
+            📋 ALERTA-CAOS
+          </button>
+          <button onclick="copyText('ALERTA-AUDIT')" class="px-3.5 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-amber-500/50 text-amber-300 font-mono text-xs font-bold flex items-center gap-2 transition">
+            📋 ALERTA-AUDIT
+          </button>
+          <button onclick="adminSimulateChaos()" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs transition shadow-lg">
+            ⚡ Testar Caos no Simulador
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Grid de Cards das 5 Salas -->
+    <div id="admin-rooms-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <!-- Renderizado via JS -->
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- TELA 3: AMBIENTE DOS ALUNOS (CADERNO DE SINAIS + 5 SALAS)             -->
+  <!-- ===================================================================== -->
+  <section id="student-panel-view" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 py-5 space-y-5">
+    
+    <!-- Barra Superior do Aluno -->
+    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center font-extrabold text-slate-950 text-base shadow">
+          NX
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm sm:text-base font-extrabold text-white" id="hud-team-name">Equipe</h2>
+            <span class="px-2 py-0.5 rounded bg-slate-800 text-[11px] font-mono text-cyan-400 font-bold" id="hud-room-badge">Sala 1 / 5</span>
+          </div>
+          <p class="text-xs text-slate-400">Colaborem no Google Meet e colecionem os 4 sinais para o Mainframe Final.</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="openChaosInputModal()" class="px-3 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold transition">
+          ⚠️ Registrar Ocorrência / Imprevisto
+        </button>
+        <button id="student-logout-btn" onclick="logoutSession()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition">
+          Sair
+        </button>
+      </div>
+    </div>
+
+    <!-- HUD: Caderno de Sinais Acumulados (4 Slots) -->
+    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-lg">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <span class="text-xs font-mono uppercase tracking-wider text-cyan-400 font-bold flex items-center gap-1.5">
+          🗂️ Caderno de Sinais Acumulados (Exigido na Sala 5)
+        </span>
+        <span class="text-[11px] text-slate-400">Cada sala concluída grava automaticamente seu sinal aqui</span>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="signals-notebook-grid">
+        <!-- Preenchido via JS -->
+      </div>
+    </div>
+
+    <!-- Barra de Etapas das 5 Salas -->
+    <div class="grid grid-cols-5 gap-2" id="student-steps-bar">
+      <!-- Preenchido via JS -->
+    </div>
+
+    <!-- Container Principal da Sala Ativa -->
+    <div id="room-stage-container" class="bg-slate-900/95 border border-slate-800 rounded-3xl p-5 sm:p-8 shadow-2xl">
+      <!-- Renderizado dinamicamente conforme a sala atual -->
+    </div>
+
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- MOTOR JAVASCRIPT COMPLETO (PUZZLES, WEB AUDIO API E PERSISTÊNCIA)     -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. METADADOS E GABARITO OFICIAL DAS 5 SALAS
+    // =========================================================================
+    const ROOMS_DATA = [
+      {
+        id: 1,
+        theme: "Filmes",
+        level: "Nível 1",
+        accent: "amber",
+        title: "Sala 1 — Arquivo Cinematográfico: Linha do Tempo",
+        officialResponse: "CINE 1985-1993-1999-2014",
+        signalCode: "FILME-88",
+        unlockKey: "OSCAR2026",
+        details: "Anos corretos: De Volta para o Futuro (1985), Jurassic Park (1993), Matrix (1999) e Interestelar (2014)."
+      },
+      {
+        id: 2,
+        theme: "Música",
+        level: "Nível 2",
+        accent: "violet",
+        title: "Sala 2 — Estúdio Acústico: Sintetizador & Compasso",
+        officialResponse: "MELODIA GEACD / 90 BPM",
+        signalCode: "SOM-440",
+        unlockKey: "SINFONIA9",
+        details: "Sequência de 5 notas: G (Sol) - E (Mi) - A (Lá) - C (Dó) - D (Ré) + Cálculo de ritmo a 120 BPM em 45s = 90 batidas."
+      },
+      {
+        id: 3,
+        theme: "Literatura",
+        level: "Nível 3",
+        accent: "orange",
+        title: "Sala 3 — Cofre dos Clássicos & Acróstico Literário",
+        officialResponse: "MANUSCRITO MITO",
+        signalCode: "LIVRO-1899",
+        unlockKey: "MACHADO99",
+        details: "Obras: Macunaíma (M), Iracema (I), Triste Fim de Policarpo Quaresma (T) e Othello (O) → Acróstico: MITO."
+      },
+      {
+        id: 4,
+        theme: "Conhecimentos Gerais - Geografia",
+        level: "Nível 4",
+        accent: "emerald",
+        title: "Sala 4 — Telemetria Global & Fusos Horários",
+        officialResponse: "SATELITE 22H-BRASIL",
+        signalCode: "GEO-23S",
+        unlockKey: "GLOBO360",
+        details: "Pouso em Lisboa: 22:00 (10h + 3h fuso + 9h voo) | País: Brasil | Capital da Austrália: Camberra | Canal: Canal do Panamá."
+      },
+      {
+        id: 5,
+        theme: "Tecnologia (Desafio Final)",
+        level: "Nível 5 • Final",
+        accent: "cyan",
+        title: "Sala 5 — O Mainframe Central: Override Final",
+        officialResponse: "TECH-2450-HTTPS",
+        signalCode: "MESTRE-CONCLUÍDO",
+        unlockKey: "FIM DE JOGO",
+        details: "Binário de 23 (5 bits): 10111 | Soma dos sinais (88+440+1899+23): 2450 | Protocolo seguro porta 443: HTTPS."
+      }
+    ];
+
+    const STORAGE_KEY = "nexus_escape_2026_state_v1";
+
+    // Estado persistido no navegador
+    let appState = {
+      role: null, // 'student' | 'admin' | null
+      teamName: "",
+      adminView: "admin", // 'admin' | 'student'
+      currentRoom: 1,
+      solvedRooms: { 1: false, 2: false, 3: false, 4: false, 5: false },
+      signals: { 1: null, 2: null, 3: null, 4: null },
+      chaosEvents: 0
+    };
+
+    // Estado volátil dos puzzles (permite embaralhar sem alterar respostas)
+    let puzzleWorkspace = createDefaultWorkspace();
+
+    function createDefaultWorkspace() {
+      return {
+        room1: {
+          order: [0, 1, 2, 3],
+          answers: { f1: "", f2: "", f3: "", f4: "" }
+        },
+        room2: {
+          cluesOrder: [0, 1, 2, 3, 4],
+          notes: [],
+          bpmAnswer: ""
+        },
+        room3: {
+          order: [0, 1, 2, 3],
+          selections: { q1: "", q2: "", q3: "", q4: "" },
+          acrostic: ""
+        },
+        room4: {
+          order: [0, 1, 2, 3],
+          answers: { g1: "", g2: "", g3: "", g4: "" }
+        },
+        room5: {
+          binary: "",
+          hashSum: "",
+          protocol: ""
+        }
+      };
+    }
+
+    // =========================================================================
+    // 2. WEB AUDIO API (NOTAS REAIS DO SINTETIZADOR E EFEITOS SONOROS)
+    // =========================================================================
+    let audioCtx = null;
+
+    function getAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) audioCtx = new AudioContextClass();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    const NOTE_FREQUENCIES = {
+      C: 261.63, // Dó
+      D: 293.66, // Ré
+      E: 329.63, // Mi
+      F: 349.23, // Fá
+      G: 392.00, // Sol
+      A: 440.00, // Lá (440 Hz)
+      B: 493.88  // Si
+    };
+
+    function playMusicalNote(noteLetter) {
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const freq = NOTE_FREQUENCIES[noteLetter] || 440;
+        const now = ctx.currentTime;
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.28, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.6);
+      } catch (e) {}
+    }
+
+    function playSystemSound(type) {
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        if (type === "success") {
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+            gain.gain.setValueAtTime(0.18, now + idx * 0.09);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.09 + 0.4);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.09);
+            osc.stop(now + idx * 0.09 + 0.45);
+          });
+        } else if (type === "chaos") {
+          [220, 155, 195, 130].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+            gain.gain.setValueAtTime(0.2, now + idx * 0.11);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.11 + 0.25);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.11);
+            osc.stop(now + idx * 0.11 + 0.28);
+          });
+        }
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 3. PERSISTÊNCIA E GERENCIAMENTO DE SESSÃO (LOGIN DUPLO)
+    // =========================================================================
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          appState = {
+            ...appState,
+            ...parsed,
+            solvedRooms: { ...appState.solvedRooms, ...(parsed.solvedRooms || {}) },
+            signals: { ...appState.signals, ...(parsed.signals || {}) }
+          };
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {}
+    }
+
+    function switchLoginTab(tab) {
+      const btnStudent = document.getElementById("login-tab-student");
+      const btnAdmin = document.getElementById("login-tab-admin");
+      const formStudent = document.getElementById("form-student-login");
+      const formAdmin = document.getElementById("form-admin-login");
+
+      if (tab === "student") {
+        btnStudent.className = "py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition bg-cyan-600 text-slate-950 shadow";
+        btnAdmin.className = "py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition text-slate-400 hover:text-white";
+        formStudent.classList.remove("hidden");
+        formAdmin.classList.add("hidden");
+      } else {
+        btnAdmin.className = "py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition bg-cyan-600 text-slate-950 shadow";
+        btnStudent.className = "py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition text-slate-400 hover:text-white";
+        formAdmin.classList.remove("hidden");
+        formStudent.classList.add("hidden");
+      }
+    }
+
+    function handleStudentLogin(e) {
+      e.preventDefault();
+      const name = document.getElementById("student-name-input").value.trim();
+      if (!name) return;
+      appState.role = "student";
+      appState.teamName = name;
+      saveState();
+      renderApp();
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById("admin-email-input").value.trim().toLowerCase();
+      const pass = document.getElementById("admin-pass-input").value;
+      const errBox = document.getElementById("admin-login-error");
+
+      if (email === ADMIN_CREDENTIALS.email.toLowerCase() && pass === ADMIN_CREDENTIALS.password) {
+        errBox.classList.add("hidden");
+        appState.role = "admin";
+        appState.teamName = "Prof. Guilherme (Simulador)";
+        appState.adminView = "admin";
+        saveState();
+        renderApp();
+      } else {
+        errBox.classList.remove("hidden");
+      }
+    }
+
+    function logoutSession() {
+      appState.role = null;
+      saveState();
+      renderApp();
+    }
+
+    function setAdminMode(mode) {
+      if (appState.role !== "admin") return;
+      appState.adminView = mode;
+      saveState();
+      renderApp();
+    }
+
+    function adminJumpToRoom(roomNum) {
+      if (appState.role !== "admin") return;
+      appState.currentRoom = roomNum;
+      appState.adminView = "student";
+      saveState();
+      renderApp();
+    }
+
+    function resetFullProgress() {
+      appState.currentRoom = 1;
+      appState.solvedRooms = { 1: false, 2: false, 3: false, 4: false, 5: false };
+      appState.signals = { 1: null, 2: null, 3: null, 4: null };
+      appState.chaosEvents = 0;
+      puzzleWorkspace = createDefaultWorkspace();
+      saveState();
+      showToast("Progresso local reiniciado para a Sala 1!");
+      renderApp();
+    }
+
+    // =========================================================================
+    // 4. RENDERIZAÇÃO PRINCIPAL E PAINEL DO PROFESSOR
+    // =========================================================================
+    function renderApp() {
+      const authScreen = document.getElementById("auth-screen");
+      const adminMasterBar = document.getElementById("admin-master-bar");
+      const adminPanel = document.getElementById("admin-panel-view");
+      const studentPanel = document.getElementById("student-panel-view");
+
+      // Não logado
+      if (!appState.role) {
+        authScreen.classList.remove("hidden");
+        adminMasterBar.classList.add("hidden");
+        adminPanel.classList.add("hidden");
+        studentPanel.classList.add("hidden");
+        return;
+      }
+
+      authScreen.classList.add("hidden");
+
+      // Administrador
+      if (appState.role === "admin") {
+        adminMasterBar.classList.remove("hidden");
+        document.getElementById("student-logout-btn").classList.add("hidden");
+
+        // Destaca botão da sala atual na barra superior
+        document.querySelectorAll(".admin-jump-btn").forEach((btn) => {
+          const r = Number(btn.dataset.room);
+          if (r === appState.currentRoom) {
+            btn.className = "admin-jump-btn px-2.5 py-1 rounded-lg bg-cyan-600 border border-cyan-400 text-xs font-mono font-extrabold text-slate-950";
+          } else {
+            btn.className = "admin-jump-btn px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-mono font-bold text-slate-200";
+          }
+        });
+
+        const btnTabAdmin = document.getElementById("btn-tab-admin");
+        const btnTabStudent = document.getElementById("btn-tab-student");
+
+        if (appState.adminView === "admin") {
+          btnTabAdmin.className = "px-3 py-1 rounded-lg text-xs font-bold transition bg-cyan-600 text-slate-950";
+          btnTabStudent.className = "px-3 py-1 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white";
+          adminPanel.classList.remove("hidden");
+          studentPanel.classList.add("hidden");
+          renderAdminPanel();
+        } else {
+          btnTabStudent.className = "px-3 py-1 rounded-lg text-xs font-bold transition bg-emerald-500 text-slate-950";
+          btnTabAdmin.className = "px-3 py-1 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white";
+          studentPanel.classList.remove("hidden");
+          adminPanel.classList.add("hidden");
+          renderStudentPanel();
+        }
+      } else {
+        // Aluno / Equipe
+        adminMasterBar.classList.add("hidden");
+        adminPanel.classList.add("hidden");
+        studentPanel.classList.remove("hidden");
+        document.getElementById("student-logout-btn").classList.remove("hidden");
+        renderStudentPanel();
+      }
+    }
+
+    function renderAdminPanel() {
+      const grid = document.getElementById("admin-rooms-grid");
+      grid.innerHTML = ROOMS_DATA.map((room) => {
+        const isLast = room.id === 5;
+        return `
+          <div class="bg-slate-900/90 border ${isLast ? 'border-cyan-500/50 md:col-span-2' : 'border-slate-800'} rounded-2xl p-5 shadow-xl flex flex-col justify-between space-y-4">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-cyan-300 text-xs font-mono font-bold">
+                  ${room.level} • ${room.theme}
+                </span>
+                <button onclick="adminJumpToRoom(${room.id})" class="text-xs font-semibold text-slate-400 hover:text-cyan-300 underline">
+                  Abrir Sala ${room.id} no Simulador →
+                </button>
+              </div>
+              <h3 class="text-lg font-extrabold text-white mb-2">${room.title}</h3>
+              <p class="text-xs text-slate-300 bg-slate-950/90 p-3 rounded-xl border border-slate-800 leading-relaxed">
+                ${room.details}
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">
+              <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <span class="text-[10px] font-mono uppercase text-slate-400 block">Resposta Oficial (Meet)</span>
+                <span class="text-sm font-mono font-extrabold text-emerald-400">${room.officialResponse}</span>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <span class="text-[10px] font-mono uppercase text-slate-400 block">Sinal Guardado</span>
+                <span class="text-sm font-mono font-extrabold text-amber-300">${room.signalCode}</span>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-950 border border-cyan-900/60 flex items-center justify-between gap-2">
+                <div>
+                  <span class="text-[10px] font-mono uppercase text-cyan-400 block">Chave Próxima Sala</span>
+                  <span class="text-sm font-mono font-extrabold text-white">${room.unlockKey}</span>
+                </div>
+                ${!isLast ? `
+                  <button onclick="copyText('${room.unlockKey}')" class="px-2.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-extrabold text-xs transition shrink-0" title="Copiar chave para colar no Meet">
+                    Copiar
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 5. MODO IMPREVISTO / CAOS (SABOTAGEM PEDAGÓGICA)
+    // =========================================================================
+    function openChaosInputModal() {
+      document.getElementById("chaos-code-input").value = "";
+      document.getElementById("chaos-input-error").classList.add("hidden");
+      document.getElementById("chaos-input-modal").classList.remove("hidden");
+    }
+
+    function closeChaosInputModal() {
+      document.getElementById("chaos-input-modal").classList.add("hidden");
+    }
+
+    function submitStudentChaosCode() {
+      const val = document.getElementById("chaos-code-input").value.trim().toUpperCase();
+      if (!CHAOS_CODES.includes(val)) {
+        document.getElementById("chaos-input-error").classList.remove("hidden");
+        return;
+      }
+      closeChaosInputModal();
+      executeChaosOnCurrentRoom();
+    }
+
+    function adminSimulateChaos() {
+      appState.adminView = "student";
+      saveState();
+      renderApp();
+      setTimeout(() => {
+        executeChaosOnCurrentRoom();
+      }, 150);
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function executeChaosOnCurrentRoom() {
+      const roomNum = appState.currentRoom;
+      appState.chaosEvents = (appState.chaosEvents || 0) + 1;
+
+      // Embaralha a disposição visual e limpa campos não concluídos sem alterar a resposta correta
+      if (roomNum === 1) {
+        puzzleWorkspace.room1.order = shuffleArray([0, 1, 2, 3]);
+        if (!appState.solvedRooms[1]) {
+          puzzleWorkspace.room1.answers = { f1: "", f2: "", f3: "", f4: "" };
+        }
+      } else if (roomNum === 2) {
+        puzzleWorkspace.room2.cluesOrder = shuffleArray([0, 1, 2, 3, 4]);
+        if (!appState.solvedRooms[2]) {
+          puzzleWorkspace.room2.notes = [];
+          puzzleWorkspace.room2.bpmAnswer = "";
+        }
+      } else if (roomNum === 3) {
+        puzzleWorkspace.room3.order = shuffleArray([0, 1, 2, 3]);
+        if (!appState.solvedRooms[3]) {
+          puzzleWorkspace.room3.selections = { q1: "", q2: "", q3: "", q4: "" };
+          puzzleWorkspace.room3.acrostic = "";
+        }
+      } else if (roomNum === 4) {
+        puzzleWorkspace.room4.order = shuffleArray([0, 1, 2, 3]);
+        if (!appState.solvedRooms[4]) {
+          puzzleWorkspace.room4.answers = { g1: "", g2: "", g3: "", g4: "" };
+        }
+      } else if (roomNum === 5) {
+        if (!appState.solvedRooms[5]) {
+          puzzleWorkspace.room5 = { binary: "", hashSum: "", protocol: "" };
+        }
+      }
+
+      saveState();
+      playSystemSound("chaos");
+
+      const descriptions = {
+        1: "Pane no projetor! A ordem das fichas cinematográficas foi embaralhada e os anos não validados foram apagados.",
+        2: "Interferência na mesa de som! O buffer do sintetizador foi limpo e as pistas acústicas trocaram de ordem.",
+        3: "Queda na estante do arquivo! Os manuscritos literários foram misturados e o cofre reiniciou.",
+        4: "Tempestade solar sobre os satélites! As estações geográficas embaralharam e os sensores zeraram.",
+        5: "Sobrecarga no Mainframe Central! O buffer de override foi limpo — reinsiram os parâmetros!"
+      };
+
+      document.getElementById("chaos-alert-description").textContent = descriptions[roomNum];
+      document.getElementById("chaos-alert-overlay").classList.remove("hidden");
+
+      const stage = document.getElementById("room-stage-container");
+      stage.classList.remove("chaos-shake");
+      void stage.offsetWidth;
+      stage.classList.add("chaos-shake");
+
+      renderStudentPanel();
+    }
+
+    function dismissChaosAlert() {
+      document.getElementById("chaos-alert-overlay").classList.add("hidden");
+    }
+
+    // =========================================================================
+    // 6. RENDERIZAÇÃO DO AMBIENTE DOS ALUNOS E HUD DE SINAIS
+    // =========================================================================
+    function renderStudentPanel() {
+      document.getElementById("hud-team-name").textContent = appState.teamName || "Equipe";
+      document.getElementById("hud-room-badge").textContent = `Sala ${appState.currentRoom} / 5`;
+
+      // Renderiza Caderno de Sinais (4 slots)
+      const signalsGrid = document.getElementById("signals-notebook-grid");
+      signalsGrid.innerHTML = [1, 2, 3, 4].map((num) => {
+        const sig = appState.signals[num];
+        const roomTheme = ROOMS_DATA[num - 1].theme;
+        if (sig) {
+          return `
+            <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/40 flex flex-col justify-between">
+              <div class="flex items-center justify-between text-[10px] font-mono text-amber-300/80 mb-1">
+                <span>SINAL ${num} • ${roomTheme}</span>
+                <span>✓</span>
+              </div>
+              <div class="font-mono text-base sm:text-lg font-extrabold text-amber-300 tracking-wider">${sig}</div>
+            </div>
+          `;
+        }
+        return `
+          <div class="p-3 rounded-xl bg-slate-950/90 border border-slate-800 flex flex-col justify-between">
+            <span class="text-[10px] font-mono text-slate-500 mb-1">SINAL ${num} • ${roomTheme}</span>
+            <div class="font-mono text-sm font-bold text-slate-600">🔒 Bloqueado</div>
+          </div>
+        `;
+      }).join("");
+
+      // Renderiza Barra de Progresso das 5 Salas
+      const stepsBar = document.getElementById("student-steps-bar");
+      stepsBar.innerHTML = ROOMS_DATA.map((r) => {
+        const isCurrent = r.id === appState.currentRoom;
+        const isDone = appState.solvedRooms[r.id];
+        let style = "bg-slate-950 border-slate-800 text-slate-500";
+        let icon = "🔒";
+
+        if (isCurrent) {
+          style = "bg-cyan-500/15 border-cyan-400 text-white shadow-lg";
+          icon = "⚡";
+        } else if (isDone) {
+          style = "bg-emerald-950/40 border-emerald-600/60 text-emerald-300";
+          icon = "✅";
+        }
+
+        return `
+          <div class="p-2.5 rounded-xl border text-center transition ${style}">
+            <div class="text-xs font-mono font-bold">${icon} Sala ${r.id}</div>
+            <div class="text-[10px] truncate mt-0.5 opacity-80">${r.theme.split(" - ").pop().split(" (")[0]}</div>
+          </div>
+        `;
+      }).join("");
+
+      // Renderiza o conteúdo da sala ativa
+      const container = document.getElementById("room-stage-container");
+      const roomNum = appState.currentRoom;
+
+      if (roomNum === 1) renderRoom1(container);
+      else if (roomNum === 2) renderRoom2(container);
+      else if (roomNum === 3) renderRoom3(container);
+      else if (roomNum === 4) renderRoom4(container);
+      else if (roomNum === 5) renderRoom5(container);
+    }
+
+    function completeRoom(roomNum) {
+      const room = ROOMS_DATA[roomNum - 1];
+      appState.solvedRooms[roomNum] = true;
+      if (roomNum <= 4) {
+        appState.signals[roomNum] = room.signalCode;
+      }
+      saveState();
+      playSystemSound("success");
+      renderStudentPanel();
+    }
+
+    function renderUnlockGate(roomNum) {
+      const room = ROOMS_DATA[roomNum - 1];
+      if (!appState.solvedRooms[roomNum]) return "";
+
+      if (roomNum === 5) {
+        // Celebração Triunfal Final
+        return `
+          <div class="mt-8 p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-cyan-950/80 via-slate-900 to-emerald-950/80 border-2 border-cyan-400 shadow-2xl text-center space-y-4">
+            <div class="text-5xl">🏆🚀🎉</div>
+            <span class="inline-block px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400 text-cyan-300 text-xs font-mono font-bold uppercase">
+              Mainframe Desbloqueado • Missão Cumprida!
+            </span>
+            <h3 class="text-2xl sm:text-3xl font-extrabold text-white">
+              Parabéns, ${escapeHtml(appState.teamName)}!
+            </h3>
+            <p class="text-sm text-slate-300 max-w-xl mx-auto leading-relaxed">
+              Vocês dominaram Cinema, Música, Literatura, Geografia e Tecnologia, integrando todos os sinais no Mainframe Central!
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg mx-auto pt-2">
+              <div class="p-3.5 rounded-2xl bg-slate-950 border border-cyan-500/50">
+                <span class="text-[10px] font-mono text-slate-400 uppercase block">Código Mestre Final (Falar no Meet)</span>
+                <span class="text-xl font-mono font-extrabold text-cyan-300">${room.officialResponse}</span>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-slate-950 border border-emerald-500/50">
+                <span class="text-[10px] font-mono text-slate-400 uppercase block">Desempenho da Equipe</span>
+                <span class="text-sm font-mono font-bold text-emerald-400">5/5 Salas • ${appState.chaosEvents} Imprevistos</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="mt-8 p-5 sm:p-6 rounded-2xl bg-emerald-950/60 border-2 border-emerald-500 shadow-xl space-y-4">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center font-extrabold text-xl shrink-0">✓</div>
+            <div>
+              <h4 class="text-lg font-extrabold text-white">Sala ${roomNum} Concluída com Sucesso!</h4>
+              <p class="text-xs sm:text-sm text-emerald-200">
+                Apresentem a <strong>Resposta Oficial</strong> ao professor no Google Meet. Assim que ele liberar a chave no chat, insiram abaixo para avançar à <strong>Sala ${roomNum + 1}</strong>.
+              </p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-3.5 rounded-xl bg-slate-950 border border-emerald-500/40">
+              <span class="text-[10px] font-mono text-slate-400 uppercase block">1. Resposta Oficial (Falar no Meet)</span>
+              <span class="text-lg sm:text-xl font-mono font-extrabold text-emerald-400 tracking-wide">${room.officialResponse}</span>
+            </div>
+            <div class="p-3.5 rounded-xl bg-amber-950/60 border border-amber-500/70">
+              <span class="text-[10px] font-mono text-amber-300 uppercase font-bold block">2. Sinal Salvo no Caderno (Para Sala 5)</span>
+              <span class="text-lg sm:text-xl font-mono font-extrabold text-amber-300 tracking-wider">${room.signalCode}</span>
+            </div>
+          </div>
+
+          <!-- Campo de Chave de Liberação -->
+          <div class="pt-3 border-t border-emerald-800/60">
+            <label class="block text-xs font-mono uppercase tracking-wider text-emerald-200 font-bold mb-2">
+              🔑 Insira a Chave de Liberação fornecida pelo Professor:
+            </label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="unlock-key-input-${roomNum}" type="text" placeholder="Digite a chave..." class="flex-1 px-4 py-3 rounded-xl bg-slate-950 border border-emerald-600/60 font-mono text-sm text-white uppercase placeholder-slate-500 focus:outline-none focus:border-emerald-400" />
+              <button onclick="attemptUnlockNextRoom(${roomNum})" class="py-3 px-6 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition shadow-lg whitespace-nowrap">
+                Desbloquear Sala ${roomNum + 1} →
+              </button>
+            </div>
+            <p id="unlock-error-${roomNum}" class="hidden mt-2 text-xs text-red-300 font-semibold">
+              ❌ Chave incorreta! Confirmem no chat do Google Meet a chave exata enviada pelo professor.
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
+    function attemptUnlockNextRoom(roomNum) {
+      const input = document.getElementById(`unlock-key-input-${roomNum}`);
+      const err = document.getElementById(`unlock-error-${roomNum}`);
+      const expected = ROOMS_DATA[roomNum - 1].unlockKey.toUpperCase();
+
+      if (input.value.trim().toUpperCase() === expected) {
+        err.classList.add("hidden");
+        appState.currentRoom = roomNum + 1;
+        saveState();
+        playSystemSound("success");
+        renderStudentPanel();
+      } else {
+        err.classList.remove("hidden");
+      }
+    }
+
+    // =========================================================================
+    // 7. PUZZLE SALA 1 — FILMES (CRONOLOGIA CINEMATOGRÁFICA)
+    // =========================================================================
+    function renderRoom1(container) {
+      const movies = [
+        {
+          key: "f1",
+          title: "De Volta para o Futuro",
+          clue: "Um jovem viaja no tempo a bordo de um carro DeLorean modificado ao atingir exatamente 88 milhas por hora.",
+          years: ["1982", "1985", "1989", "1991"]
+        },
+        {
+          key: "f2",
+          title: "Jurassic Park: O Parque dos Dinossauros",
+          clue: "Cientistas clonam criaturas pré-históricas na Ilha Nublar a partir de DNA extraído de um mosquito preservado em âmbar.",
+          years: ["1990", "1993", "1996", "1998"]
+        },
+        {
+          key: "f3",
+          title: "Matrix",
+          clue: "Um programador descobre que a realidade é uma simulação criada por máquinas e precisa escolher entre a pílula azul e a vermelha.",
+          years: ["1997", "1999", "2001", "2003"]
+        },
+        {
+          key: "f4",
+          title: "Interestelar",
+          clue: "Exploradores espaciais atravessam um buraco de minhoca próximo a Saturno em busca de um novo lar habitável para a humanidade.",
+          years: ["2010", "2012", "2014", "2017"]
+        }
+      ];
+
+      const orderedMovies = puzzleWorkspace.room1.order.map(i => movies[i]);
+
+      container.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span class="px-3 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-mono font-bold">
+            SALA 1 DE 5 • NÍVEL 1
+          </span>
+          <span class="text-xs font-mono text-amber-400">🎬 Tema: Filmes</span>
+        </div>
+        <h2 class="text-2xl font-extrabold text-white mb-2">Arquivo Cinematográfico: Linha do Tempo</h2>
+        <p class="text-sm text-slate-300 mb-6 leading-relaxed">
+          Quatro grandes marcos do cinema tiveram suas datas de estreia apagadas do catálogo. Analisem as pistas de cada obra e selecionem o <strong>ano exato de lançamento</strong> nos cinemas.
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+          ${orderedMovies.map((m) => `
+            <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex flex-col justify-between space-y-3">
+              <div>
+                <h3 class="text-base font-extrabold text-amber-300 mb-1">🎞️ ${m.title}</h3>
+                <p class="text-xs text-slate-300 leading-relaxed">${m.clue}</p>
+              </div>
+              <div>
+                <label class="block text-[11px] font-mono text-slate-400 mb-1">Ano de Lançamento:</label>
+                <select onchange="puzzleWorkspace.room1.answers['${m.key}'] = this.value" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 font-mono text-sm text-white focus:outline-none focus:border-amber-400">
+                  <option value="">-- Selecione o ano --</option>
+                  ${m.years.map(y => `<option value="${y}" ${puzzleWorkspace.room1.answers[m.key] === y ? 'selected' : ''}>${y}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+
+        <div id="room1-feedback" class="hidden mb-4 p-3 rounded-xl text-xs font-semibold"></div>
+
+        <button onclick="validateRoom1()" class="w-full py-3.5 px-6 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm sm:text-base transition shadow-lg">
+          Validar Cronologia Cinematográfica
+        </button>
+
+        ${renderUnlockGate(1)}
+      `;
+    }
+
+    function validateRoom1() {
+      const a = puzzleWorkspace.room1.answers;
+      const fb = document.getElementById("room1-feedback");
+
+      if (!a.f1 || !a.f2 || !a.f3 || !a.f4) {
+        fb.textContent = "⚠️ Selecione o ano de lançamento de todos os 4 filmes antes de validar.";
+        fb.className = "mb-4 p-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-semibold";
+        fb.classList.remove("hidden");
+        return;
+      }
+
+      if (a.f1 === "1985" && a.f2 === "1993" && a.f3 === "1999" && a.f4 === "2014") {
+        fb.classList.add("hidden");
+        completeRoom(1);
+      } else {
+        fb.textContent = "❌ Um ou mais filmes estão com o ano incorreto. Discutam no Meet as décadas de cada clássico!";
+        fb.className = "mb-4 p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-xs font-semibold";
+        fb.classList.remove("hidden");
+      }
+    }
+
+    // =========================================================================
+    // 8. PUZZLE SALA 2 — MÚSICA (SINTETIZADOR & COMPASSO)
+    // =========================================================================
+    function renderRoom2(container) {
+      const clues = [
+        "1ª Nota: Primeira nota da famosa abertura da 5ª Sinfonia de Beethoven (<em>Tã-tã-tã-tããã...</em>).",
+        "2ª Nota: Nota longa que fecha o primeiro motivo dessa mesma abertura de Beethoven.",
+        "3ª Nota: Nota padrão internacional usada para afinar orquestras no mundo todo (<strong>440 Hz</strong>).",
+        "4ª Nota: Nota central do piano que dá nome à escala maior natural sem sustenidos nem bemóis.",
+        "5ª Nota: Segunda nota da escala natural de Dó Maior."
+      ];
+
+      const orderedClues = puzzleWorkspace.room2.cluesOrder.map(i => clues[i]);
+      const keys = [
+        { note: "C", label: "Dó" },
+        { note: "D", label: "Ré" },
+        { note: "E", label: "Mi" },
+        { note: "F", label: "Fá" },
+        { note: "G", label: "Sol" },
+        { note: "A", label: "Lá" },
+        { note: "B", label: "Si" }
+      ];
+
+      const recorded = puzzleWorkspace.room2.notes;
+
+      container.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span class="px-3 py-1 rounded-lg bg-violet-500/15 border border-violet-500/30 text-violet-300 text-xs font-mono font-bold">
+            SALA 2 DE 5 • NÍVEL 2
+          </span>
+          <span class="text-xs font-mono text-violet-400">🎵 Tema: Música</span>
+        </div>
+        <h2 class="text-2xl font-extrabold text-white mb-2">Estúdio Acústico: Sintetizador & Compasso</h2>
+        <p class="text-sm text-slate-300 mb-5 leading-relaxed">
+          Para destravar o painel de áudio, toquem no sintetizador a <strong>sequência exata de 5 notas</strong> descrita nas pistas e resolvam o cálculo de andamento rítmico.
+        </p>
+
+        <!-- Pistas das 5 Notas -->
+        <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 mb-5 space-y-1.5">
+          <h4 class="text-xs font-mono uppercase tracking-wider text-violet-400 font-bold mb-2">Pistas da Partitura:</h4>
+          ${orderedClues.map(c => `<p class="text-xs sm:text-sm text-slate-300">• ${c}</p>`).join("")}
+        </div>
+
+        <!-- Console de Sintetizador Interativo -->
+        <div class="p-5 rounded-2xl bg-slate-950 border border-violet-500/40 mb-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="text-xs font-mono uppercase text-slate-400">Sintetizador Polifônico (Clique nas teclas para ouvir e gravar)</span>
+            <button onclick="clearSynthSequence()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">
+              Limpar Sequência
+            </button>
+          </div>
+
+          <!-- Visor das 5 notas gravadas -->
+          <div class="grid grid-cols-5 gap-2 max-w-md mx-auto mb-5">
+            ${[0, 1, 2, 3, 4].map(idx => `
+              <div class="h-12 rounded-xl bg-slate-900 border ${recorded[idx] ? 'border-violet-400 text-violet-300' : 'border-slate-800 text-slate-600'} flex items-center justify-center font-mono text-lg font-extrabold">
+                ${recorded[idx] || (idx + 1)}
+              </div>
+            `).join("")}
+          </div>
+
+          <!-- 7 Teclas Musicais -->
+          <div class="grid grid-cols-7 gap-1.5 sm:gap-2.5">
+            ${keys.map(k => `
+              <button onclick="pressSynthKey('${k.note}')" class="piano-key py-5 sm:py-7 px-1 rounded-xl bg-slate-100 hover:bg-white text-slate-950 border-b-4 border-slate-400 flex flex-col items-center justify-center shadow-md transition">
+                <span class="font-mono text-base sm:text-xl font-extrabold">${k.note}</span>
+                <span class="text-[11px] font-semibold text-slate-600 mt-0.5">${k.label}</span>
+              </button>
+            `).join("")}
+          </div>
+        </div>
+
+        <!-- Desafio de BPM -->
+        <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 mb-6">
+          <label class="block text-xs sm:text-sm font-bold text-white mb-2">
+            ⏱️ Desafio de Compasso: Em uma música a <strong>120 BPM</strong> (batidas por minuto), quantas batidas ocorrem em exatos <strong>45 segundos</strong>?
+          </label>
+          <input type="number" value="${puzzleWorkspace.room2.bpmAnswer}" oninput="puzzleWorkspace.room2.bpmAnswer = this.value" placeholder="Digite o número de batidas..." class="w-full sm:w-64 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 font-mono text-sm text-white focus:outline-none focus:border-violet-400" />
+        </div>
+
+        <div id="room2-feedback" class="hidden mb-4 p-3 rounded-xl text-xs font-semibold"></div>
+
+        <button onclick="validateRoom2()" class="w-full py-3.5 px-6 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-extrabold text-sm sm:text-base transition shadow-lg">
+          Sincronizar Melodia e Andamento
+        </button>
+
+        ${renderUnlockGate(2)}
+      `;
+    }
+
+    function pressSynthKey(noteLetter) {
+      playMusicalNote(noteLetter);
+      if (puzzleWorkspace.room2.notes.length < 5) {
+        puzzleWorkspace.room2.notes.push(noteLetter);
+      } else {
+        puzzleWorkspace.room2.notes = [noteLetter];
+      }
+      renderRoom2(document.getElementById("room-stage-container"));
+    }
+
+    function clearSynthSequence() {
+      puzzleWorkspace.room2.notes = [];
+      renderRoom2(document.getElementById("room-stage-container"));
+    }
+
+    function validateRoom2() {
+      const seq = puzzleWorkspace.room2.notes.join("");
+      const bpm = Number(puzzleWorkspace.room2.bpmAnswer);
+      const fb = document.getElementById("room2-feedback");
+
+      if (seq.length < 5 || !puzzleWorkspace.room2.bpmAnswer) {
+        fb.textContent = "⚠️ Grave as 5 notas no sintetizador e informe o total de batidas antes de validar.";
+        fb.className = "mb-4 p-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-semibold";
+        fb.classList.remove("hidden");
+        return;
+      }
+
+      if (seq === "GEACD" && bpm === 90) {
+        fb.classList.add("hidden");
+        completeRoom(2);
+      } else if (seq !== "GEACD" && bpm === 90) {
+        fb.textContent = `❌ O cálculo de 90 batidas está exato, mas a melodia gravada (${seq}) não corresponde às 5 pistas!`;
+        fb.className = "mb-4 p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-xs font-semibold";
+        fb.classList.remove("hidden");
+      } else if (seq === "GEACD" && bpm !== 90) {
+        fb.textContent = "❌ A sequência musical está perfeita, mas o cálculo de batidas em 45 segundos a 120 BPM está incorreto!";
+        fb.className = "mb-4 p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-xs font-semibold";
+        fb.classList.remove("hidden");
+      } else {
+        fb.textContent = "❌ Tanto a sequência de notas quanto o cálculo de BPM precisam ser revisados pela equipe.";
+        fb.className = "mb-4 p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-xs font-semibold";
+        fb.classList.remove("hidden");
+      }
+    }
+
+    // =========================================================================
+    // 9. PUZZLE SALA 3 — LITERATURA (COFRE DOS CLÁSSICOS & ACRÓSTICO)
+    // =========================================================================
+    function renderRoom3(container) {
+      const works = [
+        {
+          key: "q1",
+          pos: "1ª Obra",
+          quote: "“O herói sem nenhum caráter e seu famoso bordão ‘Ai, que preguiça!’.”",
+          options: [
+            "Dom Casmurro (Machado de Assis)",
+            "Macunaíma (Mário de Andrade)",
+            "Vidas Secas (Graciliano Ramos)",
+            "Memórias Póstumas de Brás Cubas (Machado de Assis)"
+          ],
+          correct: "Macunaíma (Mário de Andrade)"
+        },
+        {
+          key: "q2",
+          pos: "2ª Obra",
+          quote: "“A virgem dos lábios de mel que tinha os cabelos mais negros que a asa da graúna.”",
+          options: [
+            "Iracema (José de Alencar)",
+            "Senhora (José de Alencar)",
+            "Capitães da Areia (Jorge Amado)",
+            "A Hora da Estrela (Clarice Lispector)"
+          ],
+          correct: "Iracema (José de Alencar)"
+        },
+        {
+          key: "q3",
+          pos: "3ª Obra",
+          quote: "“O major idealista que defendia o tupi-guarani como língua oficial do Brasil.”",
+          options: [
+            "Grande Sertão: Veredas (Guimarães Rosa)",
+            "Triste Fim de Policarpo Quaresma (Lima Barreto)",
+            "O Cortiço (Aluísio Azevedo)",
+            "Os Sertões (Euclides da Cunha)"
+          ],
+          correct: "Triste Fim de Policarpo Quaresma (Lima Barreto)"
+        },
+        {
+          key: "q4",
+          pos: "4ª Obra",
+          quote: "“A célebre tragédia teatral sobre amor, traição e ciúme em Veneza.”",
+          options: [
+            "Hamlet (William Shakespeare)",
+            "Othello (William Shakespeare)",
+            "Dom Quixote (Miguel de Cervantes)",
+            "A Divina Comédia (Dante Alighieri)"
+          ],
+          correct: "Othello (William Shakespeare)"
+        }
+      ];
+
+      const orderedWorks = puzzleWorkspace.room3.order.map(i => works[i]);
+
+      container.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span class="px-3 py-1 rounded-lg bg-orange-500/15 border border-orange-500/30 text-orange-300 text-xs font-mono font-bold">
+            SALA 3 DE 5 • NÍVEL 3
+          </span>
+          <span class="text-xs font-mono text-orange-400">📚 Tema: Literatura</span>
+        </div>
+        <h2 class="text-2xl font-extrabold text-white mb-2">Cofre dos Clássicos & Acróstico Literário</h2>
+        <p class="text-sm text-slate-300 mb-5 leading-relaxed">
+          Identifiquem as 4 obras clássicas abaixo. Em seguida, juntem a <strong>primeira letra do título</strong> de cada obra (na ordem de <strong>1ª a 4ª Obra</strong>) para formar a palavra-chave de 4 letras do cofre.
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+          ${orderedWorks.map((w) => `
+            <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex flex-col justify-between space-y-3">
+              <div>
+                <span class="inline-block px-2 py-0.5 rounded bg-orange-500/15 text-orange-300 text-[11px] font-mono font-bold mb-2">${w.pos}</span>
+                <p class="text-xs sm:text-sm text-slate-200 italic leading-relaxed">${w.quote}</p>
+              </div>
+              <select onchange="puzzleWorkspace.room3.selections['${w.key}'] = this.value" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white focus:outline-none focus:border-orange-400">
+                <option value="">-- Selecione a obra --</option>
+                ${w.options.map(opt => `<option value="${opt}" ${puzzleWorkspace.room3.selections[w.key] === opt ? 'selected' : ''}>${opt}</option>`).join("")}
+              </select>
+            </div>
+          `).join("")}
+        </div>
+
+        <!-- Campo do Acróstico -->
+        <div class="p-4 rounded-2xl bg-slate-950 border border-orange-500/40 mb-6">
+          <label class="block text-xs font-mono uppercase tracking-wider text-orange-300 font-bold mb-2">
+            🔐 Palavra Secreta (Iniciais da 1ª, 2ª, 3ª e 4ª Obras):
+          </label>
+          <input type="text" maxlength="4" value="${puzzleWorkspace.room3.acrostic}" oninput="puzzleWorkspace.room3.acrostic = this.value.toUpperCase().trim()" placeholder="4 LETRAS" class="w-full sm:w-56 text-center font-mono text-xl font-extrabold tracking-[0.25em] py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-orange-300 uppercase focus:outline-none focus:border-orange-400" />
+        </div>
+
+        <div id="room3-feedback" class="hidden mb-4 p-3 rounded-xl text-xs font-semibold"></div>
+
+        <button onclick="validateRoom3()" class="w-full py-3.5 px-6 rounded-xl bg-orange-500 hover:bg-orange-400 text-slate-950 font-extrabold text-sm sm:text-base transition shadow-lg">
+          Destravar Cofre Literário
+        </button>
+
+        ${renderUnlockGate(3)}
+      `;
+    }
+
+    function validateRoom3() {
+      const s = puzzleWorkspace.room3.selections;
+      const word = puzzleWorkspace.room3.acrostic;
+      const fb = document.getElementById("room3-feedback");
+
+      const worksOk =
+        s.q1 === "Macunaíma (Mário de Andrade)" &&
+        s.q2 === "Iracema (José de Alencar)" &&
+        s.q3 === "Triste Fim de Policarpo Quaresma (Lima Barreto)" &&
+        s.q4 === "Othello (William Shakespeare)";
+
+      if (worksOk && word === "MITO") {
+        fb.classList.add("hidden");
+        completeRoom(3);
+      } else {
+        fb.textContent = "❌ Verifique se todas as 4 obras estão corretas e se a palavra formada pelas iniciais (1ª a 4ª) está exata.";
+        fb.className = "mb-4 p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-xs font-semibold";
+        fb.classList.remove("hidden");
+      }
+    }
+
+    // =========================================================================
+    // 10. PUZZLE SALA 4 — GEOGRAFIA (TELEMETRIA GLOBAL & FUSOS)
+    // =========================================================================
+    function renderRoom4(container) {
+      const stations = [
+        {
+          key: "g1",
+          badge: "Estação 01 • Fuso Horário",
+          question: "Um voo decola de Brasília (<strong>UTC-3</strong>) às <strong>10:00</strong> rumo a Lisboa (<strong>UTC+0</strong>), com duração exata de <strong>9 horas</strong>. Que horas o relógio marcará em Lisboa no pouso?",
+          type: "select",
+          options: ["16:00", "19:00", "22:00", "23:00"]
+        },
+        {
+          key: "g2",
+          badge: "Estação 02 • Coordenadas",
+          question: "Qual é o único país do mundo cortado simultaneamente pela <strong>Linha do Equador</strong> e pelo <strong>Trópico de Capricórnio</strong>?",
+          type: "select",
+          options: ["Colômbia", "Brasil", "Indonésia", "Quênia"]
+        },
+        {
+          key: "g3",
+          badge: "Estação 03 • Capitais",
+          question: "Qual é a capital oficial da <strong>Austrália</strong>?",
+          type: "select",
+          options: ["Sydney", "Melbourne", "Camberra", "Perth"]
+        },
+        {
+          key: "g4",
+          badge: "Estação 04 • Rotas Marítimas",
+          question: "Qual canal artificial na América Central liga diretamente o <strong>Oceano Atlântico</strong> ao <strong>Oceano Pacífico</strong>?",
+          type: "select",
+          options: ["Canal de Suez", "Canal do Panamá", "Estreito de Bering", "Canal da Mancha"]
+        }
+      ];
+
+      const orderedStations = puzzleWorkspace.room4.order.map(i => stations[i]);
+
+      container.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span class="px-3 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-mono font-bold">
+            SALA 4 DE 5 • NÍVEL 4
+          </span>
+          <span class="text-xs font-mono text-emerald-400">🌍 Tema: Geografia</span>
+        </div>
+        <h2 class="text-2xl font-extrabold text-white mb-2">Telemetria Global & Fusos Horários</h2>
+        <p class="text-sm text-slate-300 mb-6 leading-relaxed">
+          O sistema de navegação orbital perdeu a calibração. Respondam com precisão às 4 estações geográficas para obter o último sinal antes do Mainframe Final.
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+          ${orderedStations.map((st) => `
+            <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex flex-col justify-between space-y-3">
+              <div>
+                <span class="inline-block px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[11px] font-mono font-bold mb-2">${st.badge}</span>
+                <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">${st.question}</p>
+              </div>
+              <select onchange="puzzleWorkspace.room4.answers['${st.key}'] = this.value" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-400">
+                <option value="">-- Selecione a resposta --</option>
+                ${st.options.map(opt => `<option value="${opt}" ${puzzleWorkspace.room4.answers[st.key] === opt ? 'selected' : ''}>${opt}</option>`).join("")}
+              </select>
+            </div>
+          `).join("")}
+        </div>
+
+        <div id="room4-feedback" class="hidden mb-4 p-3 rounded-xl text-xs font-semibold"></div>
+
+        <button onclick="validateRoom4()" class="w-full py-3.5 px-6 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm sm:text-base transition shadow-lg">
+          Calibrar Telemetria Satelital
+        </button>
+
+        ${renderUnlockGate(4)}
+      `;
+    }
+
+    function validateRoom4() {
+      const a = puzzleWorkspace.room4.answers;
+      const fb = document.getElementById("room4-feedback");
+
+      if (!a.g1 || !a.g2 || !a.g3 || !a.g4) {
+        fb.textContent = "⚠️ Preencha todas as 4 estações geográficas antes de calibrar.";
+        fb.className = "mb-4 p-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-semibold";
+        fb.classList.remove("hidden");
+        return;
+      }
+
+      if (a.g1 === "22:00" && a.g2 === "Brasil" && a.g3 === "Camberra" && a.g4 === "Canal do Panamá") {
+        fb.classList.add("hidden");
+        completeRoom(4);
+      } else {
+        fb.textContent = "❌ Falha na telemetria! Revisem o cálculo do fuso horário (+3h de diferença + 9h de voo) e as capitais.";
+        fb.className = "mb-4 p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-xs font-semibold";
+        fb.classList.remove("hidden");
+      }
+    }
+
+    // =========================================================================
+    // 11. PUZZLE SALA 5 — TECNOLOGIA: O MAINFRAME CENTRAL (DESAFIO FINAL)
+    // =========================================================================
+    function renderRoom5(container) {
+      const p = puzzleWorkspace.room5;
+
+      container.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span class="px-3 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-xs font-mono font-bold">
+            SALA 5 DE 5 • DESAFIO FINAL
+          </span>
+          <span class="text-xs font-mono text-cyan-400">💻 Tema: Tecnologia</span>
+        </div>
+        <h2 class="text-2xl font-extrabold text-white mb-2">O Mainframe Central: Override Final</h2>
+        <p class="text-sm text-slate-300 mb-5 leading-relaxed">
+          Vocês chegaram ao núcleo do sistema! Consultem o <strong>Caderno de Sinais Acumulados</strong> no topo da tela (<code>FILME-88</code>, <code>SOM-440</code>, <code>LIVRO-1899</code>, <code>GEO-23S</code>) e preencham os 3 parâmetros de segurança abaixo.
+        </p>
+
+        <div class="space-y-4 mb-6">
+          <!-- Parâmetro 1: Binário -->
+          <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+            <span class="text-[11px] font-mono text-cyan-400 font-bold uppercase block mb-1">Parâmetro 01 • Conversão Binária (5 bits)</span>
+            <p class="text-xs sm:text-sm text-slate-200 mb-3">
+              Pegue o número decimal presente no <strong>Sinal 4</strong> (<code>23</code>) e converta para <strong>binário de 5 bits</strong> (ex: 16 + 4 + 2 + 1):
+            </p>
+            <input type="text" maxlength="5" value="${p.binary}" oninput="puzzleWorkspace.room5.binary = this.value.trim()" placeholder="Ex: 00000" class="w-full sm:w-56 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 font-mono text-base font-bold text-cyan-300 tracking-widest focus:outline-none focus:border-cyan-400" />
+          </div>
+
+          <!-- Parâmetro 2: Hash de Integridade -->
+          <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+            <span class="text-[11px] font-mono text-cyan-400 font-bold uppercase block mb-1">Parâmetro 02 • Hash de Integridade dos 4 Sinais</span>
+            <p class="text-xs sm:text-sm text-slate-200 mb-3">
+              Calcule a <strong>soma exata</strong> dos 4 números registrados nos sinais das Salas 1, 2, 3 e 4 (<code>88 + 440 + 1899 + 23</code>):
+            </p>
+            <input type="number" value="${p.hashSum}" oninput="puzzleWorkspace.room5.hashSum = this.value.trim()" placeholder="Digite a soma total..." class="w-full sm:w-56 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 font-mono text-base font-bold text-cyan-300 focus:outline-none focus:border-cyan-400" />
+          </div>
+
+          <!-- Parâmetro 3: Protocolo -->
+          <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+            <span class="text-[11px] font-mono text-cyan-400 font-bold uppercase block mb-1">Parâmetro 03 • Criptografia de Rede</span>
+            <p class="text-xs sm:text-sm text-slate-200 mb-3">
+              Qual é a <strong>sigla do protocolo web seguro</strong> (porta padrão <strong>443</strong>) que utiliza TLS/SSL para criptografar dados entre navegador e servidor?
+            </p>
+            <input type="text" maxlength="8" value="${p.protocol}" oninput="puzzleWorkspace.room5.protocol = this.value.toUpperCase().trim()" placeholder="Ex: HTTP" class="w-full sm:w-56 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 font-mono text-base font-bold text-cyan-300 uppercase tracking-widest focus:outline-none focus:border-cyan-400" />
+          </div>
+        </div>
+
+        <div id="room5-feedback" class="hidden mb-4 p-3 rounded-xl text-xs font-semibold"></div>
+
+        <button onclick="validateRoom5()" class="w-full py-4 px-6 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-extrabold text-base transition shadow-xl">
+          🚀 Executar Override e Concluir Escape Room
+        </button>
+
+        ${renderUnlockGate(5)}
+      `;
+    }
+
+    function validateRoom5() {
+      const p = puzzleWorkspace.room5;
+      const fb = document.getElementById("room5-feedback");
+
+      const binOk = p.binary === "10111";
+      const sumOk = Number(p.hashSum) === 2450;
+      const protoOk = p.protocol === "HTTPS";
+
+      if (binOk && sumOk && protoOk) {
+        fb.classList.add("hidden");
+        completeRoom(5);
+      } else {
+        const errors = [];
+        if (!binOk) errors.push("conversão binária de 23");
+        if (!sumOk) errors.push("soma dos 4 sinais");
+        if (!protoOk) errors.push("protocolo da porta 443");
+
+        fb.textContent = `❌ Acesso negado pelo Mainframe! Revisem: ${errors.join(", ")}.`;
+        fb.className = "mb-4 p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-xs font-semibold";
+        fb.classList.remove("hidden");
+      }
+    }
+
+    // =========================================================================
+    // 12. UTILITÁRIOS (CÓPIA PARA ÁREA DE TRANSFERÊNCIA E ESCAPE HTML)
+    // =========================================================================
+    function copyText(text) {
+      const temp = document.createElement("textarea");
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand("copy");
+        showToast(`Copiado: ${text}`);
+      } catch (e) {}
+      document.body.removeChild(temp);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast-notification");
+      toast.textContent = msg;
+      toast.classList.remove("hidden");
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.add("hidden");
+      }, 2400);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    window.onload = function () {
+      loadState();
+      renderApp();
+    };
+  </script>
+</body>
+</html>
